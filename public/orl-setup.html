@@ -21,9 +21,13 @@ pre{background:#f1f5f9;padding:14px;border-radius:12px;white-space:pre-wrap;font
 const log = (m) => { document.getElementById("log").textContent += "\n" + m; };
 const H = { "Content-Type": "application/json", "X-EmDash-Request": "1" };
 const api = async (method, url, body) => {
-  const r = await fetch(url, { method, headers: H, credentials: "same-origin", body: body ? JSON.stringify(body) : undefined });
-  let j = null; try { j = await r.json(); } catch {}
-  return { ok: r.ok, status: r.status, j };
+  const ac = new AbortController(); const to = setTimeout(() => ac.abort(), 45000);
+  try {
+    const r = await fetch(url, { method, headers: H, credentials: "same-origin", body: body ? JSON.stringify(body) : undefined, signal: ac.signal });
+    let j = null; try { j = await r.json(); } catch {}
+    return { ok: r.ok, status: r.status, j };
+  } catch (e) { return { ok: false, status: 0, j: { message: "nema odgovora (istek vremena)" } }; }
+  finally { clearTimeout(to); }
 };
 const S = (slug, label, type = "string", extra = {}) => ({ slug, label, type, ...extra });
 const REP = (slug, label, subFields) => ({ slug, label, type: "repeater", validation: { subFields, minItems: 1 } });
@@ -139,9 +143,15 @@ document.getElementById("go").addEventListener("click", async (e) => {
       if (!c.ok) { btn.disabled = false; return; }
     }
 
+    const cur = await api("GET", "/_emdash/api/schema/collections/naslovna");
+    const existing = new Set((cur.j?.data?.fields || cur.j?.fields || cur.j?.data?.item?.fields || []).map((x) => x.slug));
+    log("Već postoji polja: " + existing.size);
     let done = 0, skipped = 0;
     for (const f of FIELDS) {
-      const r = await api("POST", "/_emdash/api/schema/collections/naslovna/fields", f);
+      if (existing.has(f.slug)) { done++; continue; }
+      log("Dodajem " + f.slug + "...");
+      let r = await api("POST", "/_emdash/api/schema/collections/naslovna/fields", f);
+      if (!r.ok && r.status === 0) { log("Pokušavam ponovo " + f.slug + "..."); r = await api("POST", "/_emdash/api/schema/collections/naslovna/fields", f); }
       if (r.ok) done++; else { skipped++; log("Polje " + f.slug + ": " + msg(r)); }
     }
     log("Polja dodana: " + done + ", preskočena: " + skipped + ".");
