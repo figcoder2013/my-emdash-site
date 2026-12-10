@@ -26,3 +26,27 @@ $$("[data-lang]").forEach(b => b.addEventListener("click", () => {
   toast.textContent = "Prevod teksta će biti nakon izrade sajta.";
   toast.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => toast.classList.remove("show"), 3800);
 }));
+
+const type = $("#f-type"), cw = $("#country-wrap");
+const sync = () => { cw.hidden = type.value !== "inostranstvo"; };
+type.addEventListener("change", sync);
+$$("[data-intl]").forEach(a => a.addEventListener("click", () => { type.value = "inostranstvo"; sync(); }));
+const t0 = Date.now();
+$("#form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const st = $("#status"), btn = e.target.querySelector("button[type=submit]");
+  const show = m => { st.textContent = m; st.classList.add("show"); };
+  if (!$("#f-name").value.trim() || !$("#f-contact").value.trim() || !$("#f-ok").checked) {
+    show("Unesite ime, kontakt i potvrdite saglasnost, pa pošaljite ponovo."); return;
+  }
+  btn.disabled = true; show("Šaljem...");
+  try {
+    const r = await fetch("/api/kontakt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+      name: $("#f-name").value, contact: $("#f-contact").value, type: type.value, country: $("#f-country").value,
+      msg: $("#f-msg").value, ok: $("#f-ok").checked, website: $("#f-hp").value, ms: Date.now() - t0 }) });
+    if (!r.ok) throw new Error();
+    e.target.reset(); sync();
+    show("Hvala, poruka je poslana. Javit ćemo vam se uskoro.");
+  } catch { show("Poruka nije poslana. Pokušajte ponovo ili nazovite ordinaciju."); }
+  btn.disabled = false;
+});

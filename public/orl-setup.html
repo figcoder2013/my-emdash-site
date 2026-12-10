@@ -62,6 +62,11 @@ const FIELDS = [
   S("telefon_opis", "Traka: opis uz telefon"),
   S("inostranstvo_naslov", "Traka: Iz inostranstva, naslov"),
   S("inostranstvo_opis", "Traka: Iz inostranstva, opis"),
+  // Kontakt
+  S("adresa_puna", "Kontakt: puna adresa"),
+  S("email", "Kontakt: e-pošta"),
+  S("facebook", "Kontakt: Facebook link", "url"),
+  S("instagram", "Kontakt: Instagram link", "url"),
   // O doktoru
   S("doktor_oznaka", "O doktoru: mala oznaka"),
   S("doktor_naslov", "O doktoru: naslov, prvi dio"),
@@ -72,6 +77,14 @@ const FIELDS = [
   REP("doktor_brojke", "O doktoru: četiri broja", [sub("broj", "Broj"), sub("opis", "Opis")]),
   S("vremenska_naslov", "Obrazovanje: naslov"),
   REP("vremenska_linija", "Obrazovanje: godine i događaji", [sub("godina", "Godina"), sub("tekst", "Tekst", "text")]),
+];
+
+const PORUKE = [
+  S("title", "Ime i prezime", "string", { required: true }),
+  S("kontakt", "Telefon ili e-pošta"),
+  S("vrsta", "Razlog javljanja"),
+  S("drzava", "Država"),
+  S("poruka", "Poruka", "text"),
 ];
 
 const DATA = {
@@ -86,6 +99,10 @@ const DATA = {
   hero_ime: "Prof. dr. Fuad Brkić",
   hero_opis: "specijalista otorinolaringologije i subspecijalista audiolog. Pregledi u Tuzli, a stručno mišljenje i na daljinu za pacijente iz inostranstva.",
   hero_dugme_inostranstvo: "Mišljenje iz inostranstva",
+  adresa_puna: "Alekse Šantića 8, 75000 Tuzla",
+  email: "orlbrkic@gmail.com",
+  facebook: "https://www.facebook.com/ORL.Brkic",
+  instagram: "https://www.instagram.com/orl.brkic",
   hero_slika_opis: "Prof. dr. Fuad Brkić u ordinaciji",
   hero_cipovi: [
     { broj: "20+", opis: "radova na PubMedu" },
@@ -155,6 +172,21 @@ document.getElementById("go").addEventListener("click", async (e) => {
       if (r.ok) done++; else { skipped++; log("Polje " + f.slug + ": " + msg(r)); }
     }
     log("Polja dodana: " + done + ", preskočena: " + skipped + ".");
+
+    // Poruke sa kontakt forme
+    const pe = await api("GET", "/_emdash/api/schema/collections/poruke");
+    if (!pe.ok) {
+      const pc = await api("POST", "/_emdash/api/schema/collections", { slug: "poruke", label: "Poruke s kontakt forme", labelSingular: "Poruka", supports: ["drafts"], routable: false });
+      log(pc.ok ? "Kolekcija 'Poruke' napravljena." : "Poruke: " + msg(pc));
+    }
+    const pcur = await api("GET", "/_emdash/api/schema/collections/poruke");
+    const pex = new Set((pcur.j?.data?.fields || pcur.j?.fields || pcur.j?.data?.item?.fields || []).map((x) => x.slug));
+    for (const f of PORUKE) {
+      if (pex.has(f.slug)) continue;
+      log("Dodajem poruke." + f.slug + "...");
+      const r = await api("POST", "/_emdash/api/schema/collections/poruke/fields", f);
+      if (!r.ok) log("Polje " + f.slug + ": " + msg(r));
+    }
 
     const list = await api("GET", "/_emdash/api/content/naslovna?limit=1");
     const items = list.j?.data?.items || list.j?.items || [];
