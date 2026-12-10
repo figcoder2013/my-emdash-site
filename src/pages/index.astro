@@ -1,6 +1,74 @@
 ---
-// Probna stranica: Navbar, Hero i O doktoru iz odobrenog prototipa.
-// Stilovi i skripta su u /public (orl.css, orl.js), da izgled ostane identičan prototipu.
+import { getEmDashCollection } from "emdash";
+
+// Zadani tekstovi (isti kao u prototipu). Ako polje u adminu ostane prazno, koristi se ovaj tekst.
+const DEF = {
+	brend_ime: "Dr. Brkić",
+	brend_podnaslov: "ORL ordinacija",
+	link_termin: "https://orlbrkic.rezervator.ba/rezervacija/rezervisi-termin",
+	dugme_termin: "Zakažite termin",
+	hero_oznaka: "Specijalistička ORL ordinacija u Tuzli",
+	hero_naslov: "Za vaš sluh",
+	hero_naslov_sjaj: "i ravnotežu.",
+	hero_ime: "Prof. dr. Fuad Brkić",
+	hero_opis: "specijalista otorinolaringologije i subspecijalista audiolog. Pregledi u Tuzli, a stručno mišljenje i na daljinu za pacijente iz inostranstva.",
+	hero_dugme_inostranstvo: "Mišljenje iz inostranstva",
+	hero_slika_opis: "Prof. dr. Fuad Brkić u ordinaciji",
+	hero_cipovi: [
+		{ broj: "20+", opis: "radova na PubMedu" },
+		{ broj: "2011", opis: "redovni profesor ORL" },
+		{ broj: "6", opis: "knjiga i priručnika" },
+	],
+	knjige_naslov: "Autor knjiga i priručnika",
+	knjige_opis: "o audiologiji, slušnim pomagalima i vrtoglavici",
+	adresa: "Alekse Šantića 8, Tuzla",
+	adresa_opis: "Zgrada Medical Institute Bayer",
+	radno_vrijeme: "16:20 do 18:50",
+	radno_vrijeme_opis: "Radno vrijeme ordinacije",
+	telefon: "+387 61 733 276",
+	telefon_link: "+38761733276",
+	telefon_opis: "Telefon, Viber i WhatsApp",
+	inostranstvo_naslov: "Iz inostranstva",
+	inostranstvo_opis: "Video ili telefonski poziv",
+	doktor_oznaka: "O doktoru",
+	doktor_naslov: "Klinički i",
+	doktor_naslov_sjaj: "akademski rad.",
+	doktor_p1: "Tokom rada na Klinici za bolesti uha, grla i nosa u Tuzli profesor Brkić posebno se posvetio **vrtoglavici, poremećajima sluha i tinitusu.**",
+	doktor_p2: "Objavio je više od 20 radova indeksiranih na PubMedu, a bio je mentor pri izradi sedam doktorata i više od deset magistarskih radova.",
+	doktor_mjesta: "Beč, Salzburg, Graz, Beograd, Zagreb",
+	doktor_brojke: [
+		{ broj: "20+", opis: "radova indeksiranih na PubMedu" },
+		{ broj: "7", opis: "doktorata, kao mentor" },
+		{ broj: "10+", opis: "magistarskih radova, kao mentor" },
+		{ broj: "6", opis: "knjiga i priručnika" },
+	],
+	vremenska_naslov: "Obrazovanje i zvanja",
+	vremenska_linija: [
+		{ godina: "1986.", tekst: "Diplomirao na Medicinskom fakultetu u Tuzli." },
+		{ godina: "1992.", tekst: "Stekao zvanje magistra." },
+		{ godina: "2000.", tekst: "Odbranio doktorsku disertaciju o elektroencefalogramu kod pacijenata s vertigom." },
+		{ godina: "2011.", tekst: "Izabran za redovnog profesora otorinolaringologije na Medicinskom fakultetu u Tuzli." },
+	],
+};
+
+let raw: Record<string, any> = {};
+try {
+	const { entries } = await getEmDashCollection("naslovna", { limit: 1 });
+	raw = entries?.[0]?.data ?? {};
+} catch {
+	raw = {};
+}
+const has = (v: unknown) => (Array.isArray(v) ? v.length > 0 : typeof v === "string" ? v.trim() !== "" : v != null);
+const d: Record<string, any> = { ...DEF };
+for (const k of Object.keys(DEF)) if (has(raw[k])) d[k] = raw[k];
+
+// **tekst** u adminu postaje podebljan tekst
+const bold = (t: string) => String(t).split(/\*\*(.+?)\*\*/g).map((x, i) => ({ x, b: i % 2 === 1 }));
+const mjesta = String(d.doktor_mjesta).split(",").map((x) => x.trim()).filter(Boolean);
+const slika = raw.hero_slika?.src ? raw.hero_slika.src : "/img/doktor.jpg";
+const slikaOpis = raw.hero_slika?.alt || d.hero_slika_opis;
+const tel = String(d.telefon_link).replace(/\s+/g, "");
+const B = d.link_termin;
 ---
 <!doctype html>
 <html lang="bs">
@@ -45,9 +113,9 @@
 
 <nav class="nav" id="nav">
   <div class="wrap">
-    <a class="brand" href="#top" aria-label="Dr. Brkić, početak stranice">
+    <a class="brand" href="#top" aria-label={`${d.brend_ime}, početak stranice`}>
       <span class="logo-badge"><img src="/img/logo.png" alt=""></span>
-      <span><b>Dr. Brkić</b><small>ORL ordinacija</small></span>
+      <span><b>{d.brend_ime}</b><small>{d.brend_podnaslov}</small></span>
     </a>
     <div class="links">
       <a href="#doktor">O doktoru</a><a href="#knjige">Knjige</a><a href="#tegobe">Tegobe</a><a href="#usluge">Usluge</a><a href="#inostranstvo">Iz inostranstva</a><a href="#novosti">Novosti</a><a href="#kontakt">Kontakt</a>
@@ -55,7 +123,7 @@
     <div class="nav-actions">
     <div class="lang"><button class="lang-btn" id="lang-btn" aria-haspopup="true" aria-expanded="false" aria-label="Odaberite jezik"><svg class="ic"><use href="#i-globe"/></svg>BS</button>
       <div class="lang-menu" id="lang-menu"><button data-lang="bs" aria-current="true">Bosanski<span>BS</span></button><button data-lang="en">English<span>EN</span></button><button data-lang="tr">Türkçe<span>TR</span></button></div></div>
-    <a class="btn btn-primary" href="https://orlbrkic.rezervator.ba/rezervacija/rezervisi-termin">Zakažite termin</a>
+    <a class="btn btn-primary" href={B}>{d.dugme_termin}</a>
     </div>
     <button class="burger" id="burger" aria-label="Otvori meni" aria-expanded="false"><svg class="ic"><use href="#i-menu"/></svg></button>
   </div>
@@ -63,7 +131,7 @@
 <div class="mobile-menu" id="mm">
   <a href="#doktor">O doktoru</a><a href="#knjige">Knjige</a><a href="#tegobe">Tegobe</a><a href="#usluge">Usluge</a><a href="#inostranstvo">Iz inostranstva</a><a href="#novosti">Novosti</a><a href="#kontakt">Kontakt</a>
   <div class="mm-lang" role="group" aria-label="Jezik"><button data-lang="bs" aria-current="true">BS</button><button data-lang="en">EN</button><button data-lang="tr">TR</button></div>
-  <a class="btn btn-primary" style="margin-top:22px;justify-content:center;font-family:var(--f-body);font-size:16px;border:0" href="https://orlbrkic.rezervator.ba/rezervacija/rezervisi-termin">Zakažite termin</a>
+  <a class="btn btn-primary" style="margin-top:22px;justify-content:center;font-family:var(--f-body);font-size:16px;border:0" href={B}>{d.dugme_termin}</a>
 </div>
 
 <!-- HERO -->
@@ -71,63 +139,57 @@
   <div class="aurora a1"></div><div class="aurora a2"></div><div class="aurora a3"></div><div class="grain"></div>
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <span class="pill"><i></i>Specijalistička ORL ordinacija u Tuzli</span>
-      <h1>Za vaš sluh <em class="glow-text">i ravnotežu.</em></h1>
-      <p class="lead"><b>Prof. dr. Fuad Brkić</b>, specijalista otorinolaringologije i subspecijalista audiolog. Pregledi u Tuzli, a stručno mišljenje i na daljinu za pacijente iz inostranstva.</p>
+      <span class="pill"><i></i>{d.hero_oznaka}</span>
+      <h1>{d.hero_naslov} <em class="glow-text">{d.hero_naslov_sjaj}</em></h1>
+      <p class="lead"><b>{d.hero_ime}</b>, {d.hero_opis}</p>
       <div class="cta-row">
-        <a class="btn btn-primary" href="https://orlbrkic.rezervator.ba/rezervacija/rezervisi-termin"><svg class="ic"><use href="#i-cal"/></svg>Zakažite termin</a>
-        <a class="btn btn-ghost" href="#inostranstvo"><svg class="ic"><use href="#i-video"/></svg>Mišljenje iz inostranstva</a>
+        <a class="btn btn-primary" href={B}><svg class="ic"><use href="#i-cal"/></svg>{d.dugme_termin}</a>
+        <a class="btn btn-ghost" href="#inostranstvo"><svg class="ic"><use href="#i-video"/></svg>{d.hero_dugme_inostranstvo}</a>
       </div>
     </div>
     <div class="stage">
       <svg class="spiral" viewBox="0 0 600 600" aria-hidden="true"><path class="sp2" id="sp2"/><path class="sp1" id="sp1" pathLength="1"/></svg>
       <div class="rings" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="arch"><img src="/img/doktor.jpg" alt="Prof. dr. Fuad Brkić u ordinaciji"></div>
-      <div class="chip c1"><b>20+</b><span>radova na PubMedu</span></div>
-      <div class="chip c2"><b>2011</b><span>redovni profesor ORL</span></div>
-      <div class="chip c3"><b>6</b><span>knjiga i priručnika</span></div>
+      <div class="arch"><img src={slika} alt={slikaOpis}></div>
+      {d.hero_cipovi.slice(0, 3).map((c: any, i: number) => (<div class={`chip c${i + 1}`}><b>{c.broj}</b><span>{c.opis}</span></div>))}
     </div>
     <a class="mini-books" href="#knjige">
       <span class="fan"><img src="/img/knjiga-6.jpg" alt=""><img src="/img/knjiga-5.jpg" alt=""><img src="/img/knjiga-1.jpg" alt=""><img src="/img/knjiga-4.jpg" alt=""><img src="/img/knjiga-2.jpg" alt=""><img src="/img/knjiga-3.jpg" alt=""></span>
-      <span><b>Autor knjiga i priručnika</b>o audiologiji, slušnim pomagalima i vrtoglavici</span>
+      <span><b>{d.knjige_naslov}</b>{d.knjige_opis}</span>
     </a>
   </div>
   <div class="wrap strip">
-    <div><svg class="ic"><use href="#i-pin"/></svg><span><b>Alekse Šantića 8, Tuzla</b>Zgrada Medical Institute Bayer</span></div>
-    <div><svg class="ic"><use href="#i-clock"/></svg><span><b>16:20 do 18:50</b>Radno vrijeme ordinacije</span></div>
-    <a href="tel:+38761733276"><svg class="ic"><use href="#i-phone"/></svg><span><b>+387 61 733 276</b>Telefon, Viber i WhatsApp</span></a>
-    <a href="#inostranstvo"><svg class="ic"><use href="#i-globe"/></svg><span><b>Iz inostranstva</b>Video ili telefonski poziv</span></a>
+    <div><svg class="ic"><use href="#i-pin"/></svg><span><b>{d.adresa}</b>{d.adresa_opis}</span></div>
+    <div><svg class="ic"><use href="#i-clock"/></svg><span><b>{d.radno_vrijeme}</b>{d.radno_vrijeme_opis}</span></div>
+    <a href={`tel:${tel}`}><svg class="ic"><use href="#i-phone"/></svg><span><b>{d.telefon}</b>{d.telefon_opis}</span></a>
+    <a href="#inostranstvo"><svg class="ic"><use href="#i-globe"/></svg><span><b>{d.inostranstvo_naslov}</b>{d.inostranstvo_opis}</span></a>
   </div>
 </header>
+
 <!-- DOCTOR -->
 <section class="sec deep" id="doktor">
   <div class="wrap">
-    <span class="eyebrow rv">O doktoru</span>
-    <h2 class="rv">Klinički i <em class="glow-text">akademski rad.</em></h2>
+    <span class="eyebrow rv">{d.doktor_oznaka}</span>
+    <h2 class="rv">{d.doktor_naslov} <em class="glow-text">{d.doktor_naslov_sjaj}</em></h2>
     <div class="doc-grid">
       <div class="doc-text rv">
-        <p>Tokom rada na Klinici za bolesti uha, grla i nosa u Tuzli profesor Brkić posebno se posvetio <b>vrtoglavici, poremećajima sluha i tinitusu.</b></p>
-        <p>Objavio je više od 20 radova indeksiranih na PubMedu, a bio je mentor pri izradi sedam doktorata i više od deset magistarskih radova.</p>
-        <div class="places" aria-label="Usavršavanje"><span>Beč</span><span>Salzburg</span><span>Graz</span><span>Beograd</span><span>Zagreb</span></div>
+        <p>{bold(d.doktor_p1).map((p) => (p.b ? <b>{p.x}</b> : p.x))}</p>
+        <p>{bold(d.doktor_p2).map((p) => (p.b ? <b>{p.x}</b> : p.x))}</p>
+        <div class="places" aria-label="Usavršavanje">{mjesta.map((m) => <span>{m}</span>)}</div>
         <div class="stats">
-          <div class="stat"><b>20+</b><span>radova indeksiranih na PubMedu</span></div>
-          <div class="stat"><b>7</b><span>doktorata, kao mentor</span></div>
-          <div class="stat"><b>10+</b><span>magistarskih radova, kao mentor</span></div>
-          <div class="stat"><b>6</b><span>knjiga i priručnika</span></div>
+          {d.doktor_brojke.map((s: any) => (<div class="stat"><b>{s.broj}</b><span>{s.opis}</span></div>))}
         </div>
       </div>
       <div class="rv">
-        <div class="tl-title">Obrazovanje i zvanja</div>
+        <div class="tl-title">{d.vremenska_naslov}</div>
         <ol class="tl">
-          <li><b>1986.</b><span>Diplomirao na Medicinskom fakultetu u Tuzli.</span></li>
-          <li><b>1992.</b><span>Stekao zvanje magistra.</span></li>
-          <li><b>2000.</b><span>Odbranio doktorsku disertaciju o elektroencefalogramu kod pacijenata s vertigom.</span></li>
-          <li><b>2011.</b><span>Izabran za redovnog profesora otorinolaringologije na Medicinskom fakultetu u Tuzli.</span></li>
+          {d.vremenska_linija.map((t: any) => (<li><b>{t.godina}</b><span>{t.tekst}</span></li>))}
         </ol>
       </div>
     </div>
   </div>
 </section>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script is:inline src="/orl.js"></script>
 </body>

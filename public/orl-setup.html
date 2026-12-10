@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="bs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Jednokratno podešavanje admina</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:560px;margin:32px auto;padding:0 18px;color:#0b2a4a}
+button{font:inherit;font-weight:600;padding:14px 22px;border:0;border-radius:12px;background:#012D5B;color:#fff;width:100%}
+button[disabled]{opacity:.5}
+pre{background:#f1f5f9;padding:14px;border-radius:12px;white-space:pre-wrap;font-size:14px}
+</style>
+</head>
+<body>
+<h1>Podešavanje admina</h1>
+<p>Prijavi se prvo u admin (<a href="/_emdash/admin">/_emdash/admin</a>), pa se vrati ovdje i pritisni dugme. Radi se samo jednom, sigurno je pokrenuti ga i ponovo.</p>
+<button id="go">Napravi "Naslovnu stranicu" u adminu</button>
+<pre id="log">Čekam...</pre>
+<script>
+const log = (m) => { document.getElementById("log").textContent += "\n" + m; };
+const H = { "Content-Type": "application/json", "X-EmDash-Request": "1" };
+const api = async (method, url, body) => {
+  const r = await fetch(url, { method, headers: H, credentials: "same-origin", body: body ? JSON.stringify(body) : undefined });
+  let j = null; try { j = await r.json(); } catch {}
+  return { ok: r.ok, status: r.status, j };
+};
+const S = (slug, label, type = "string", extra = {}) => ({ slug, label, type, ...extra });
+const REP = (slug, label, subFields) => ({ slug, label, type: "repeater", validation: { subFields, minItems: 1 } });
+const sub = (slug, label, type = "string") => ({ slug, label, type });
+
+const FIELDS = [
+  S("title", "Naziv (samo za admin)", "string", { required: true }),
+  // Meni i dugme
+  S("brend_ime", "Meni: ime (podebljano)"),
+  S("brend_podnaslov", "Meni: podnaslov"),
+  S("link_termin", "Link za zakazivanje termina", "url"),
+  S("dugme_termin", "Tekst dugmeta za termin"),
+  // Hero
+  S("hero_oznaka", "Hero: mala oznaka iznad naslova"),
+  S("hero_naslov", "Hero: naslov, prvi dio"),
+  S("hero_naslov_sjaj", "Hero: naslov, svijetli dio"),
+  S("hero_ime", "Hero: ime doktora (podebljano)"),
+  S("hero_opis", "Hero: opis poslije imena", "text"),
+  S("hero_dugme_inostranstvo", "Hero: tekst drugog dugmeta"),
+  S("hero_slika", "Hero: fotografija doktora", "image"),
+  S("hero_slika_opis", "Hero: opis fotografije (za slabovidne i Google)"),
+  REP("hero_cipovi", "Hero: tri kartice oko fotografije", [sub("broj", "Broj ili godina"), sub("opis", "Opis")]),
+  S("knjige_naslov", "Traka knjiga: naslov"),
+  S("knjige_opis", "Traka knjiga: opis"),
+  // Traka s informacijama
+  S("adresa", "Traka: adresa"),
+  S("adresa_opis", "Traka: opis uz adresu"),
+  S("radno_vrijeme", "Traka: radno vrijeme"),
+  S("radno_vrijeme_opis", "Traka: opis uz radno vrijeme"),
+  S("telefon", "Traka: telefon (kako se prikazuje)"),
+  S("telefon_link", "Traka: telefon za poziv (npr. +38761733276)"),
+  S("telefon_opis", "Traka: opis uz telefon"),
+  S("inostranstvo_naslov", "Traka: Iz inostranstva, naslov"),
+  S("inostranstvo_opis", "Traka: Iz inostranstva, opis"),
+  // O doktoru
+  S("doktor_oznaka", "O doktoru: mala oznaka"),
+  S("doktor_naslov", "O doktoru: naslov, prvi dio"),
+  S("doktor_naslov_sjaj", "O doktoru: naslov, svijetli dio"),
+  S("doktor_p1", "O doktoru: prvi pasus (tekst između ** ** je podebljan)", "text"),
+  S("doktor_p2", "O doktoru: drugi pasus", "text"),
+  S("doktor_mjesta", "O doktoru: mjesta usavršavanja (odvojena zarezom)"),
+  REP("doktor_brojke", "O doktoru: četiri broja", [sub("broj", "Broj"), sub("opis", "Opis")]),
+  S("vremenska_naslov", "Obrazovanje: naslov"),
+  REP("vremenska_linija", "Obrazovanje: godine i događaji", [sub("godina", "Godina"), sub("tekst", "Tekst", "text")]),
+];
+
+const DATA = {
+  title: "Naslovna stranica",
+  brend_ime: "Dr. Brkić",
+  brend_podnaslov: "ORL ordinacija",
+  link_termin: "https://orlbrkic.rezervator.ba/rezervacija/rezervisi-termin",
+  dugme_termin: "Zakažite termin",
+  hero_oznaka: "Specijalistička ORL ordinacija u Tuzli",
+  hero_naslov: "Za vaš sluh",
+  hero_naslov_sjaj: "i ravnotežu.",
+  hero_ime: "Prof. dr. Fuad Brkić",
+  hero_opis: "specijalista otorinolaringologije i subspecijalista audiolog. Pregledi u Tuzli, a stručno mišljenje i na daljinu za pacijente iz inostranstva.",
+  hero_dugme_inostranstvo: "Mišljenje iz inostranstva",
+  hero_slika_opis: "Prof. dr. Fuad Brkić u ordinaciji",
+  hero_cipovi: [
+    { broj: "20+", opis: "radova na PubMedu" },
+    { broj: "2011", opis: "redovni profesor ORL" },
+    { broj: "6", opis: "knjiga i priručnika" },
+  ],
+  knjige_naslov: "Autor knjiga i priručnika",
+  knjige_opis: "o audiologiji, slušnim pomagalima i vrtoglavici",
+  adresa: "Alekse Šantića 8, Tuzla",
+  adresa_opis: "Zgrada Medical Institute Bayer",
+  radno_vrijeme: "16:20 do 18:50",
+  radno_vrijeme_opis: "Radno vrijeme ordinacije",
+  telefon: "+387 61 733 276",
+  telefon_link: "+38761733276",
+  telefon_opis: "Telefon, Viber i WhatsApp",
+  inostranstvo_naslov: "Iz inostranstva",
+  inostranstvo_opis: "Video ili telefonski poziv",
+  doktor_oznaka: "O doktoru",
+  doktor_naslov: "Klinički i",
+  doktor_naslov_sjaj: "akademski rad.",
+  doktor_p1: "Tokom rada na Klinici za bolesti uha, grla i nosa u Tuzli profesor Brkić posebno se posvetio **vrtoglavici, poremećajima sluha i tinitusu.**",
+  doktor_p2: "Objavio je više od 20 radova indeksiranih na PubMedu, a bio je mentor pri izradi sedam doktorata i više od deset magistarskih radova.",
+  doktor_mjesta: "Beč, Salzburg, Graz, Beograd, Zagreb",
+  doktor_brojke: [
+    { broj: "20+", opis: "radova indeksiranih na PubMedu" },
+    { broj: "7", opis: "doktorata, kao mentor" },
+    { broj: "10+", opis: "magistarskih radova, kao mentor" },
+    { broj: "6", opis: "knjiga i priručnika" },
+  ],
+  vremenska_naslov: "Obrazovanje i zvanja",
+  vremenska_linija: [
+    { godina: "1986.", tekst: "Diplomirao na Medicinskom fakultetu u Tuzli." },
+    { godina: "1992.", tekst: "Stekao zvanje magistra." },
+    { godina: "2000.", tekst: "Odbranio doktorsku disertaciju o elektroencefalogramu kod pacijenata s vertigom." },
+    { godina: "2011.", tekst: "Izabran za redovnog profesora otorinolaringologije na Medicinskom fakultetu u Tuzli." },
+  ],
+};
+
+const msg = (r) => (r.j && (r.j.error?.message || r.j.message)) || ("HTTP " + r.status);
+
+document.getElementById("go").addEventListener("click", async (e) => {
+  const btn = e.currentTarget; btn.disabled = true;
+  try {
+    const who = await api("GET", "/_emdash/api/auth/me");
+    if (!who.ok) { log("Nisi prijavljen. Prijavi se u admin pa pokušaj ponovo."); btn.disabled = false; return; }
+    log("Prijavljen. Počinjem.");
+
+    const ex = await api("GET", "/_emdash/api/schema/collections/naslovna");
+    if (ex.ok) { log("Kolekcija 'Naslovna stranica' već postoji, preskačem kreiranje."); }
+    else {
+      const c = await api("POST", "/_emdash/api/schema/collections", {
+        slug: "naslovna", label: "Naslovna stranica", labelSingular: "Naslovna stranica", supports: ["drafts", "revisions"],
+      });
+      log(c.ok ? "Kolekcija napravljena." : "Kolekcija: " + msg(c));
+      if (!c.ok) { btn.disabled = false; return; }
+    }
+
+    let done = 0, skipped = 0;
+    for (const f of FIELDS) {
+      const r = await api("POST", "/_emdash/api/schema/collections/naslovna/fields", f);
+      if (r.ok) done++; else { skipped++; log("Polje " + f.slug + ": " + msg(r)); }
+    }
+    log("Polja dodana: " + done + ", preskočena: " + skipped + ".");
+
+    const list = await api("GET", "/_emdash/api/content/naslovna?limit=1");
+    const items = list.j?.data?.items || list.j?.items || [];
+    if (items.length) { log("Unos već postoji, ne diram ga."); }
+    else {
+      const c = await api("POST", "/_emdash/api/content/naslovna", { data: DATA, slug: "naslovna" });
+      const id = c.j?.data?.item?.id || c.j?.data?.id || c.j?.item?.id;
+      log(c.ok ? "Unos napravljen." : "Unos: " + msg(c));
+      if (c.ok && id) {
+        const p = await api("POST", "/_emdash/api/content/naslovna/" + id + "/publish", {});
+        log(p.ok ? "Objavljeno." : "Objava: " + msg(p));
+      }
+    }
+    log("\nGotovo. Otvori admin, u meniju je 'Naslovna stranica'.");
+  } catch (err) { log("Greška: " + err); }
+  btn.disabled = false;
+});
+</script>
+</body>
+</html>
