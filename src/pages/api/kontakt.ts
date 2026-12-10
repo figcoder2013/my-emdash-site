@@ -1,4 +1,6 @@
 import type { APIRoute } from "astro";
+import { env } from "cloudflare:workers";
+import { getEmDashCollection } from "emdash";
 
 export const prerender = false;
 
@@ -40,5 +42,44 @@ export const POST: APIRoute = async ({ request, locals }) => {
 			poruka: clip(b.msg, 4000),
 		},
 	});
-	return result?.success ? json({ ok: true }) : json({ ok: false }, 500);
+	if (!result?.success) return json({ ok: false }, 500);
+
+	// Obavještenje na e-poštu (Resend). Poruka je već sačuvana u adminu, pa greška ovdje ne ruši slanje.
+	try {
+		const key = (env as any).RESEND_API_KEY as string | undefined;
+		if (key) {
+			let to = "zeljko.kolektiv@gmail.com";
+			try {
+				const { entries } = await getEmDashCollection("naslovna", { limit: 1 });
+				const v = String((entries?.[0]?.data as any)?.email_poruke ?? "").trim();
+				if (v) to = v;
+			} catch {}
+			const isMail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
+			const text = [
+				`Nova poruka s sajta`,
+				``,
+				`Ime i prezime: ${name}`,
+				`Kontakt: ${contact}`,
+				`Razlog: ${type}`,
+				clip(b.country, 80) ? `Država: ${clip(b.country, 80)}` : "",
+				``,
+				clip(b.msg, 4000) || "(bez teksta poruke)",
+			].filter((x, i) => x !== "" || i === 1 || i === 6).join("\n");
+			const r = await fetch("https://api.resend.com/emails", {
+				method: "POST",
+				headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+				body: JSON.stringify({
+					from: ((env as any).MAIL_FROM as string) || "ORL sajt <onboarding@resend.dev>",
+					to: [to],
+					subject: `Nova poruka: ${name} (${type})`,
+					text,
+					...(isMail ? { reply_to: contact } : {}),
+				}),
+			});
+			if (!r.ok) console.error("Resend greška", r.status, await r.text());
+		}
+	} catch (e) {
+		console.error("Slanje e-pošte nije uspjelo", e);
+	}
+	return json({ ok: true });
 };
